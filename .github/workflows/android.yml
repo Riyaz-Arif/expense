@@ -1,0 +1,36 @@
+name: Extract and build APK
+
+on:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract zip
+        run: |
+          test -f ExpenseManager.zip || { echo "ExpenseManager.zip not found in repo root"; exit 1; }
+          unzip -q -o ExpenseManager.zip -d extracted
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle -p extracted/ExpenseManager assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpenseManager-apk
+          path: extracted/ExpenseManager/app/build/outputs/apk/debug/*.apk
